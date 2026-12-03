@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import SeasonalSnow from '$lib/components/SeasonalSnow.svelte';
 	import { canonicalUrl, getSiteDescription, siteName } from '$lib/seo';
 	import { initThemeListener } from '$lib/stores/theme';
 	import { onMount } from 'svelte';
@@ -41,6 +42,7 @@
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 <Header showHomePromoBanner={data.showHomePromoBanner} />
+<SeasonalSnow />
 <main id="main-content">
 	{@render children()}
 </main>
