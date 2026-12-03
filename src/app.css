@@ -16,6 +16,7 @@
 	--color-accent: #c8915a;
 	--color-accent-hover: #b07a45;
 	--color-accent-foreground: #8a5426;
+	--color-snowflake: #a9c9d9;
 	--color-text-on-accent: #1a1a2e;
 	--color-border: #e0ddd6;
 	--color-border-light: #eceae4;
@@ -87,6 +88,7 @@
 	--color-accent: #d4a36a;
 	--color-accent-hover: #e0b580;
 	--color-accent-foreground: #d4a36a;
+	--color-snowflake: #ffffff;
 	--color-text-on-accent: #1a1a2e;
 	--color-border: #2a2a40;
 	--color-border-light: #252538;
