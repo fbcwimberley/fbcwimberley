@@ -2,10 +2,14 @@
 	import { page } from '$app/state';
 	import {
 		HOME_PROMO_BANNER_KEY,
-		HOME_PROMO_ENDS_AT,
-		HOME_PROMO_ENDS_AT_LABEL,
-		HOME_PROMO_ENDS_AT_MS,
+		HOME_PROMO_FOLLOW_UP_MESSAGE,
 		HOME_PROMO_MESSAGE,
+		HOME_PROMO_PHASE_ONE_ENDS_AT,
+		HOME_PROMO_PHASE_ONE_ENDS_AT_LABEL,
+		HOME_PROMO_PHASE_ONE_ENDS_AT_MS,
+		HOME_PROMO_PHASE_TWO_ENDS_AT,
+		HOME_PROMO_PHASE_TWO_ENDS_AT_LABEL,
+		HOME_PROMO_PHASE_TWO_ENDS_AT_MS,
 		HOME_PROMO_STARTS_AT_MS
 	} from '$lib/homePromo';
 	import { onMount } from 'svelte';
@@ -14,6 +18,7 @@
 	const HOME_PROMO_DISMISS_DURATION_MS = 60 * 60 * 1000;
 	const HOME_PROMO_COOKIE_ATTRIBUTES = '; Path=/; Max-Age=3600; SameSite=Lax';
 	type Countdown = { days: number; hours: string; minutes: string; seconds: string };
+	type PromoPhase = 'christmas' | 'christmas-eve';
 
 	let { showHomePromoBanner: initialShowHomePromoBanner } = $props<{
 		showHomePromoBanner: boolean;
@@ -29,7 +34,17 @@
 	let bannerVisibilityOverride = $state<'default' | 'hidden' | 'visible'>('default');
 	let homePromoActiveOverride = $state(false);
 	let homePromoExpiredOverride = $state(false);
+	let promoPhase = $state<PromoPhase>(
+		Date.now() >= HOME_PROMO_PHASE_ONE_ENDS_AT_MS ? 'christmas-eve' : 'christmas'
+	);
 	let countdown = $state<Countdown | null>(null);
+	const promoMessage = $derived(promoPhase === 'christmas' ? HOME_PROMO_MESSAGE : HOME_PROMO_FOLLOW_UP_MESSAGE);
+	const promoEndsAt = $derived(
+		promoPhase === 'christmas' ? HOME_PROMO_PHASE_ONE_ENDS_AT : HOME_PROMO_PHASE_TWO_ENDS_AT
+	);
+	const promoEndsAtLabel = $derived(
+		promoPhase === 'christmas' ? HOME_PROMO_PHASE_ONE_ENDS_AT_LABEL : HOME_PROMO_PHASE_TWO_ENDS_AT_LABEL
+	);
 
 	const shouldShowHomePromoBanner = $derived(
 		(initialShowHomePromoBanner || homePromoActiveOverride) &&
@@ -90,12 +105,23 @@
 	}
 
 	function updateCountdown() {
-		const remainingSeconds = Math.max(0, Math.floor((HOME_PROMO_ENDS_AT_MS - Date.now()) / 1000));
-
-		if (remainingSeconds === 0) {
+		const now = Date.now();
+		if (now >= HOME_PROMO_PHASE_TWO_ENDS_AT_MS) {
 			countdown = null;
 			homePromoExpiredOverride = true;
 			clearCountdownTimer();
+			return;
+		}
+
+		promoPhase = now >= HOME_PROMO_PHASE_ONE_ENDS_AT_MS ? 'christmas-eve' : 'christmas';
+		const phaseEndsAtMs = promoPhase === 'christmas'
+			? HOME_PROMO_PHASE_ONE_ENDS_AT_MS
+			: HOME_PROMO_PHASE_TWO_ENDS_AT_MS;
+		const remainingSeconds = Math.max(0, Math.floor((phaseEndsAtMs - now) / 1000));
+
+		if (remainingSeconds === 0) {
+			promoPhase = 'christmas-eve';
+			updateCountdown();
 			return;
 		}
 
@@ -120,7 +146,7 @@
 	}
 
 	function scheduleBannerEnd() {
-		const delay = HOME_PROMO_ENDS_AT_MS - Date.now();
+		const delay = HOME_PROMO_PHASE_TWO_ENDS_AT_MS - Date.now();
 		if (delay <= 0) {
 			homePromoExpiredOverride = true;
 			return;
@@ -164,7 +190,7 @@
 	}
 
 	function syncBannerDismissState() {
-		if (Date.now() >= HOME_PROMO_ENDS_AT_MS) {
+		if (Date.now() >= HOME_PROMO_PHASE_TWO_ENDS_AT_MS) {
 			homePromoExpiredOverride = true;
 			return;
 		}
@@ -383,14 +409,14 @@
 			<div class="container px-12 py-2.5 sm:px-14">
 				<div class="flex flex-col items-center justify-center gap-1.5 text-center sm:flex-row sm:gap-3">
 					<p class="text-sm font-semibold tracking-[0.04em] sm:text-[0.95rem]">
-						<span>{HOME_PROMO_MESSAGE}</span>
+						<span>{promoMessage}</span>
 					</p>
 					{#if countdown}
 						<time
-							datetime={HOME_PROMO_ENDS_AT}
+							datetime={promoEndsAt}
 							class="text-xs font-medium tracking-[0.05em] text-white/80 sm:text-sm"
 							role="timer"
-							aria-label={`Countdown until ${HOME_PROMO_ENDS_AT_LABEL}`}
+							aria-label={`Countdown until ${promoEndsAtLabel}`}
 						>
 							{countdown.days}d {countdown.hours}h {countdown.minutes}m {countdown.seconds}s
 						</time>
