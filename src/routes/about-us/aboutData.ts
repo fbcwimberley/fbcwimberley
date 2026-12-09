@@ -32,10 +32,8 @@ const staff: StaffMember[] = [
 		sortOrder: 1
 	},
 	{
-		name: 'Ministries & Operations Opening',
+		name: 'John Michael Hodgins',
 		title: 'Pastor of Ministries & Operations, Elder',
-		applicationUrl: 'https://nextstep.sbtexas.com/employerjobs/rney/first-baptist-church-of-wimberley',
-		hideName: true,
 		group: 'elders',
 		sortOrder: 2
 	},
