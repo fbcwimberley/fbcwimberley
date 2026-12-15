@@ -2,6 +2,7 @@ import { env } from '$env/dynamic/private';
 
 const PLANNING_CENTER_BASE_URL = 'https://api.planningcenteronline.com';
 const EVENT_ID = '3413391';
+const CHRISTMAS_EVE_SERVICE_SIGNUP_ID = '3987890';
 const REGISTER_URL = `https://fbcwimberley.churchcenter.com/registrations/events/${EVENT_ID}/reservations/new`;
 const EVENT_URL = `https://fbcwimberley.churchcenter.com/registrations/events/${EVENT_ID}`;
 const ORGANIZATION_TIME_ZONE = 'America/Chicago';
@@ -122,6 +123,7 @@ export type EventsListItem = {
 	locationType: string | null;
 	startAt: string | null;
 	startText: string | null;
+	quickLookTimes: string[];
 	registrationWindow: string | null;
 };
 
@@ -384,11 +386,10 @@ async function findSignupForEvent() {
 	return response.data;
 }
 
-function choosePrimaryTime(times: Array<PlanningCenterResource<SignupTimeAttributes>>) {
-	if (times.length === 0) {
-		return null;
-	}
-
+function getEventTiming(
+	times: Array<PlanningCenterResource<SignupTimeAttributes>>,
+	showFullSchedule: boolean
+) {
 	const parsed = times
 		.filter((time) => Boolean(time.attributes.starts_at))
 		.map((time) => {
@@ -403,16 +404,17 @@ function choosePrimaryTime(times: Array<PlanningCenterResource<SignupTimeAttribu
 		.filter((time) => Number.isFinite(time.ts))
 		.sort((a, b) => a.ts - b.ts);
 
-	if (parsed.length === 0) {
-		return null;
-	}
-
 	const now = Date.now();
-	const next = parsed.find((time) => time.ts >= now) ?? parsed[0];
+	const primary = parsed.find((time) => time.ts >= now) ?? parsed[0];
+	const startText = primary ? formatDateRange(primary.startsAt, primary.endsAt, primary.allDay) : null;
+	const quickLookTimes = showFullSchedule
+		? parsed.map((time) => formatDateRange(time.startsAt, time.endsAt, time.allDay))
+		: [startText];
 
 	return {
-		startAt: next.startsAt,
-		startText: formatDateRange(next.startsAt, next.endsAt, next.allDay)
+		startAt: primary?.startsAt ?? null,
+		startText,
+		quickLookTimes: quickLookTimes.filter((text) => text !== null)
 	};
 }
 
@@ -459,6 +461,7 @@ function buildFallbackEventsListModel(): EventsListPageModel {
 				locationType: null,
 				startAt: null,
 				startText: null,
+				quickLookTimes: [],
 				registrationWindow: null
 			}
 		],
@@ -490,7 +493,7 @@ export async function getUpcomingEvents(limit = Number.POSITIVE_INFINITY): Promi
 				).catch(() => null)
 			]);
 
-			const primaryTime = choosePrimaryTime(times);
+			const timing = getEventTiming(times, signupId === CHRISTMAS_EVE_SERVICE_SIGNUP_ID);
 			const descriptionHtml = signup.attributes.description?.trim() ?? '';
 			const descriptionText = descriptionHtml ? stripHtml(descriptionHtml) : signup.attributes.name?.trim() ?? 'Event';
 			const location = locationResponse?.data?.attributes;
@@ -507,8 +510,7 @@ export async function getUpcomingEvents(limit = Number.POSITIVE_INFINITY): Promi
 				locationDetail: location?.full_formatted_address ?? location?.formatted_address ?? null,
 				locationUrl: location?.url ?? null,
 				locationType: location?.location_type ?? null,
-				startAt: primaryTime?.startAt ?? null,
-				startText: primaryTime?.startText ?? null,
+				...timing,
 				registrationWindow: formatRegistrationWindow(signup.attributes.open_at, signup.attributes.close_at)
 			} satisfies EventsListItem;
 		});
