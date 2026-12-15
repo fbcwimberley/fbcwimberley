@@ -143,10 +143,12 @@
 						<div>
 							<p class="section-label">Quick Look</p>
 							<div class="space-y-5">
-								{#if featured.startText}
+								{#if featured.quickLookTimes.length > 0}
 									<div>
 										<p class="eyebrow">When</p>
-										<p class="detail-text">{featured.startText}</p>
+										{#each featured.quickLookTimes as time}
+											<p class="detail-text">{time}</p>
+										{/each}
 									</div>
 								{/if}
 
