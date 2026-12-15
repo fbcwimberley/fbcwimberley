@@ -34,6 +34,7 @@ const staff: StaffMember[] = [
 	{
 		name: 'John Michael Hodgins',
 		title: 'Pastor of Ministries & Operations, Elder',
+		email: 'jm@fbcwimberley.com',
 		group: 'elders',
 		sortOrder: 2
 	},
@@ -110,7 +111,6 @@ const staff: StaffMember[] = [
 	{
 		name: 'Mike Gibbons',
 		title: 'Non-Staff Pastor, Elder',
-		email: 'mike@fbcwimberley.com',
 		image: '/images/remote/fbcwimberley.com-Mike-Gibbons-1024x683-2f1c6e26df.webp',
 		group: 'elders',
 		sortOrder: 4
